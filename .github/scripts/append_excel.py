@@ -59,13 +59,13 @@ TOTAL_BORDER = Border(
 )
 
 # Reference-matched palette
-NAVY_TITLE_FILL = PatternFill("162B4D", "162B4D", "solid")
-NAVY_SUB_FILL = PatternFill("234070", "234070", "solid")
-NAVY_HDR_FILL = PatternFill("1E3A5F", "1E3A5F", "solid")
-TEAL_HDR_FILL = PatternFill("0F766E", "0F766E", "solid")
-CREAM_FILL = PatternFill("FEF9C3", "FEF9C3", "solid")
-WHITE_FILL = PatternFill("FFFFFF", "FFFFFF", "solid")
-TOTAL_FILL = PatternFill("E2E8F0", "E2E8F0", "solid")
+NAVY_TITLE_FILL = PatternFill(start_color="162B4D", end_color="162B4D", fill_type="solid")
+NAVY_SUB_FILL = PatternFill(start_color="234070", end_color="234070", fill_type="solid")
+NAVY_HDR_FILL = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")
+TEAL_HDR_FILL = PatternFill(start_color="0F766E", end_color="0F766E", fill_type="solid")
+CREAM_FILL = PatternFill(start_color="FEF9C3", end_color="FEF9C3", fill_type="solid")
+WHITE_FILL = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+TOTAL_FILL = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
 
 TITLE_FONT = Font(color="FFFFFF", bold=True, size=13)
 SUB_FONT = Font(color="E2E8F0", italic=True, size=9.5)
@@ -76,12 +76,12 @@ POS_FONT = Font(color="15803D", bold=True, size=10)
 NEG_FONT = Font(color="B91C1C", bold=True, size=10)
 
 STATUS_STYLES = {
-    "completed": (PatternFill("DCFCE7", "DCFCE7", "solid"), Font(color="166534", bold=True)),
-    "close": (PatternFill("DCFCE7", "DCFCE7", "solid"), Font(color="166534", bold=True)),
-    "inprogress": (PatternFill("DBEAFE", "DBEAFE", "solid"), Font(color="1E40AF", bold=True)),
-    "pending": (PatternFill("FEF3C7", "FEF3C7", "solid"), Font(color="92400E", bold=True)),
-    "hold": (PatternFill("FEE2E2", "FEE2E2", "solid"), Font(color="991B1B", bold=True)),
-    "open": (PatternFill("FEE2E2", "FEE2E2", "solid"), Font(color="991B1B", bold=True)),
+    "completed": (PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid"), Font(color="166534", bold=True)),
+    "close": (PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid"), Font(color="166534", bold=True)),
+    "inprogress": (PatternFill(start_color="DBEAFE", end_color="DBEAFE", fill_type="solid"), Font(color="1E40AF", bold=True)),
+    "pending": (PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid"), Font(color="92400E", bold=True)),
+    "hold": (PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid"), Font(color="991B1B", bold=True)),
+    "open": (PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid"), Font(color="991B1B", bold=True)),
 }
 
 
