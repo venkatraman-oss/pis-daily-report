@@ -79,6 +79,18 @@
     let activeIndex = -1;
     let filtered = [];
 
+    function selectOption(val) {
+      input.value = val;
+      list.classList.add("hidden");
+      if (key === "pis_mac_id" && window.PIS_MAC_TO_LOCATION) {
+        const loc = window.PIS_MAC_TO_LOCATION[val.trim()];
+        const locInput = document.getElementById("field_pis_location_name");
+        if (loc && locInput) {
+          locInput.value = loc;
+        }
+      }
+    }
+
     function renderList(query) {
       const q = query.trim().toLowerCase();
       filtered = q
@@ -100,13 +112,11 @@
           li.textContent = opt;
           li.addEventListener("mousedown", (e) => {
             e.preventDefault();
-            input.value = opt;
-            list.classList.add("hidden");
+            selectOption(opt);
           });
           li.addEventListener("touchend", (e) => {
             e.preventDefault();
-            input.value = opt;
-            list.classList.add("hidden");
+            selectOption(opt);
           });
           list.appendChild(li);
         });
@@ -115,7 +125,14 @@
     }
 
     input.addEventListener("focus", () => renderList(input.value));
-    input.addEventListener("input", () => renderList(input.value));
+    input.addEventListener("input", () => {
+      renderList(input.value);
+      if (key === "pis_mac_id" && window.PIS_MAC_TO_LOCATION) {
+        const loc = window.PIS_MAC_TO_LOCATION[input.value.trim()];
+        const locInput = document.getElementById("field_pis_location_name");
+        if (loc && locInput) locInput.value = loc;
+      }
+    });
     input.addEventListener("blur", () => {
       setTimeout(() => list.classList.add("hidden"), 180);
     });
@@ -130,8 +147,7 @@
         activeIndex = Math.max(activeIndex - 1, 0);
       } else if (e.key === "Enter" && !list.classList.contains("hidden") && activeIndex >= 0) {
         e.preventDefault();
-        input.value = items[activeIndex].textContent;
-        list.classList.add("hidden");
+        selectOption(items[activeIndex].textContent);
         return;
       } else {
         return;
@@ -273,6 +289,24 @@
 
       data[field.title.trim()] = value;
     });
+
+    const inTime = data["In Time"] || "";
+    const outTime = data["Out Time"] || "";
+    if (outTime && !inTime) {
+      valid = false;
+      const inWrap = fieldsContainer.querySelector('[data-field-key="in_time"]');
+      if (inWrap) {
+        inWrap.classList.add("invalid");
+        inWrap.querySelector(".error-msg").textContent = "Please enter In Time.";
+      }
+    } else if (inTime && outTime && outTime <= inTime) {
+      valid = false;
+      const outWrap = fieldsContainer.querySelector('[data-field-key="out_time"]');
+      if (outWrap) {
+        outWrap.classList.add("invalid");
+        outWrap.querySelector(".error-msg").textContent = "Out Time must be greater than In Time.";
+      }
+    }
 
     return { valid, data };
   }
