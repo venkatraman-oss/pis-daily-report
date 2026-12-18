@@ -2,14 +2,14 @@ import json
 import os
 import re
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.chart import BarChart, LineChart, Reference
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 COLUMNS = [
-    "Submitted At (UTC)",
+    "Submitted At (IST)",
     "Date",
     "In Time",
     "Out Time",
@@ -85,12 +85,15 @@ STATUS_STYLES = {
 }
 
 
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
 def get_excel_path(entry: dict) -> Path:
     raw_date = str(entry.get("Date", "")).strip()
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_date):
         date_str = raw_date
     else:
-        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        date_str = datetime.now(IST).strftime("%Y-%m-%d")
     return DATA_DIR / f"pis_daily_report_{date_str}.xlsx"
 
 
@@ -268,7 +271,7 @@ def build_summary_workbook(entries: list[dict]) -> None:
     all_dates = sorted({e.get("Date", "") for e in entries if e.get("Date")})
     recent_dates = all_dates[-6:] if len(all_dates) > 6 else all_dates
     if not recent_dates:
-        recent_dates = [datetime.now(timezone.utc).strftime("%Y-%m-%d")]
+        recent_dates = [datetime.now(IST).strftime("%Y-%m-%d")]
 
     hist_dates = recent_dates[:-1]
     curr_date = recent_dates[-1]
@@ -618,8 +621,9 @@ def main() -> None:
         wb = create_daily_workbook()
         ws = wb.active
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    timestamp = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
     row = [timestamp] + [str(entry.get(col, "")).strip() for col in COLUMNS[1:]]
+    ws.cell(row=1, column=1, value=COLUMNS[0])
     ws.append(row)
     style_ref_table(ws, 1, COLUMNS, status_cols={11, 12})
 
