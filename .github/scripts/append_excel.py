@@ -23,6 +23,7 @@ COLUMNS = [
     "Spare used if any",
     "Spare S/N number",
     "Team",
+    "Remarks",
 ]
 
 DATA_DIR = Path("data")

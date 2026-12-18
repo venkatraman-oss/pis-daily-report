@@ -155,7 +155,7 @@
       wrapper.className = "field";
       wrapper.dataset.fieldKey = key;
 
-      if (field.type === 2 || field.type === 4 || field.options.length > 20) {
+      if (field.type === 1 || field.type === 2 || field.type === 4 || field.options.length > 20) {
         wrapper.classList.add("full");
       }
 
@@ -185,6 +185,13 @@
         input.name = key;
         input.placeholder = `Enter ${field.title.trim()}`;
         wrapper.appendChild(input);
+      } else if (field.type === 1) {
+        const textarea = document.createElement("textarea");
+        textarea.id = `field_${key}`;
+        textarea.name = key;
+        textarea.rows = 3;
+        textarea.placeholder = `Enter ${field.title.trim()} (optional)`;
+        wrapper.appendChild(textarea);
       } else if (field.type === 3) {
         if (field.options.length > 20) {
           wrapper.appendChild(createSearchableCombobox(field, key));
@@ -344,14 +351,19 @@
     }
 
     let token = getToken();
+    const tokenBox = document.getElementById("tokenBox");
+    const inlineToken = document.getElementById("inlineToken");
     if (!token) {
-      const entered = window.prompt("Enter GitHub access token (saved once on this device):");
-      if (!entered || !entered.trim()) {
-        showAlert(formAlert, "Submission cancelled: GitHub access token is required.", "error");
+      const typed = inlineToken ? inlineToken.value.trim() : "";
+      if (!typed) {
+        if (tokenBox) tokenBox.classList.remove("hidden");
+        showAlert(formAlert, "Paste your GitHub access token above once, then tap Submit Report again.", "error");
+        if (inlineToken) inlineToken.focus();
         return;
       }
-      token = entered.trim();
+      token = typed;
       localStorage.setItem(TOKEN_KEY, token);
+      if (tokenBox) tokenBox.classList.add("hidden");
     }
 
     submitBtn.disabled = true;

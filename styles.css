@@ -138,6 +138,8 @@ body {
 input[type="text"],
 input[type="date"],
 input[type="time"],
+input[type="password"],
+textarea,
 select {
   width: 100%;
   min-height: 44px;
@@ -151,7 +153,13 @@ select {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+textarea {
+  resize: vertical;
+  min-height: 88px;
+}
+
 input:focus,
+textarea:focus,
 select:focus {
   outline: none;
   border-color: var(--primary);
