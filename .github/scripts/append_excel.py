@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from openpyxl import Workbook, load_workbook
@@ -24,7 +25,16 @@ COLUMNS = [
     "Team",
 ]
 
-EXCEL_PATH = Path("data/pis_daily_report.xlsx")
+DATA_DIR = Path("data")
+
+
+def get_excel_path(entry: dict) -> Path:
+    raw_date = str(entry.get("Date", "")).strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_date):
+        date_str = raw_date
+    else:
+        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return DATA_DIR / f"pis_daily_report_{date_str}.xlsx"
 
 
 def create_workbook() -> Workbook:
@@ -53,10 +63,11 @@ def main() -> None:
         raise ValueError("ENTRY_PAYLOAD environment variable is empty.")
 
     entry = json.loads(raw_payload)
-    EXCEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    excel_path = get_excel_path(entry)
+    excel_path.parent.mkdir(parents=True, exist_ok=True)
 
-    if EXCEL_PATH.exists():
-        wb = load_workbook(EXCEL_PATH)
+    if excel_path.exists():
+        wb = load_workbook(excel_path)
         ws = wb.active
     else:
         wb = create_workbook()
@@ -66,8 +77,8 @@ def main() -> None:
     row = [timestamp] + [str(entry.get(col, "")).strip() for col in COLUMNS[1:]]
     ws.append(row)
 
-    wb.save(EXCEL_PATH)
-    print(f"Appended entry to {EXCEL_PATH} (total rows: {ws.max_row})")
+    wb.save(excel_path)
+    print(f"Appended entry to {excel_path} (total rows: {ws.max_row})")
 
 
 if __name__ == "__main__":

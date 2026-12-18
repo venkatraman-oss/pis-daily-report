@@ -1,5 +1,9 @@
 (() => {
-  const STORAGE_KEY = "pis_github_config_v1";
+  const TOKEN_KEY = "pis_github_token_v1";
+  const DEFAULT_OWNER = "venkatraman-oss";
+  const DEFAULT_REPO = "pis-daily-report";
+  const DEFAULT_BRANCH = "main";
+
   const schema = window.PIS_FORM_SCHEMA || [];
 
   const formEl = document.getElementById("pisForm");
@@ -7,25 +11,6 @@
   const formAlert = document.getElementById("formAlert");
   const submitBtn = document.getElementById("submitBtn");
   const clearBtn = document.getElementById("clearBtn");
-
-  const setupBanner = document.getElementById("setupBanner");
-  const bannerConfigBtn = document.getElementById("bannerConfigBtn");
-  const settingsBtn = document.getElementById("settingsBtn");
-  const downloadExcelBtn = document.getElementById("downloadExcelBtn");
-  const connDot = document.getElementById("connDot");
-  const connLabel = document.getElementById("connLabel");
-
-  const settingsModal = document.getElementById("settingsModal");
-  const modalBackdrop = document.getElementById("modalBackdrop");
-  const closeModalBtn = document.getElementById("closeModalBtn");
-  const settingsForm = document.getElementById("settingsForm");
-  const testConnBtn = document.getElementById("testConnBtn");
-  const settingsAlert = document.getElementById("settingsAlert");
-
-  const cfgOwner = document.getElementById("cfgOwner");
-  const cfgRepo = document.getElementById("cfgRepo");
-  const cfgBranch = document.getElementById("cfgBranch");
-  const cfgToken = document.getElementById("cfgToken");
 
   const recentSection = document.getElementById("recentSection");
   const recentTableBody = document.querySelector("#recentTable tbody");
@@ -41,46 +26,28 @@
       .replace(/^_|_$/g, "");
   }
 
-  function detectRepoFromUrl() {
+  function getRepoInfo() {
     const host = window.location.hostname;
     if (host.endsWith(".github.io")) {
       const owner = host.split(".")[0];
       const parts = window.location.pathname.split("/").filter(Boolean);
       const repo = parts.length > 0 ? parts[0] : `${owner}.github.io`;
-      return { owner, repo };
+      return { owner, repo, branch: DEFAULT_BRANCH };
     }
-    return { owner: "", repo: "" };
+    return { owner: DEFAULT_OWNER, repo: DEFAULT_REPO, branch: DEFAULT_BRANCH };
   }
 
-  function loadConfig() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (_) {}
-    const detected = detectRepoFromUrl();
-    return {
-      owner: detected.owner,
-      repo: detected.repo,
-      branch: "main",
-      token: ""
-    };
+  function captureTokenFromHash() {
+    const hash = window.location.hash || "";
+    const match = hash.match(/token=([^&]+)/);
+    if (match && match[1]) {
+      localStorage.setItem(TOKEN_KEY, decodeURIComponent(match[1]));
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
   }
 
-  function saveConfig(cfg) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-    updateConnectionUI();
-  }
-
-  function isConfigured(cfg = loadConfig()) {
-    return Boolean(cfg.owner && cfg.repo && cfg.token);
-  }
-
-  function updateConnectionUI() {
-    const cfg = loadConfig();
-    const ok = isConfigured(cfg);
-    connDot.className = `dot ${ok ? "dot-on" : "dot-off"}`;
-    connLabel.textContent = ok ? `${cfg.owner}/${cfg.repo}` : "Configure GitHub";
-    setupBanner.classList.toggle("hidden", ok);
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY) || "";
   }
 
   function showAlert(el, msg, type) {
@@ -104,8 +71,7 @@
     input.name = key;
     input.className = "combobox-input";
     input.autocomplete = "off";
-    input.placeholder = `Search ${field.title.trim()} (${field.options.length} options)...`;
-    input.dataset.validOptions = "true";
+    input.placeholder = `Tap to search ${field.title.trim()}...`;
 
     const list = document.createElement("ul");
     list.className = "combobox-list hidden";
@@ -128,11 +94,16 @@
         empty.textContent = "No matching option";
         list.appendChild(empty);
       } else {
-        filtered.forEach((opt, idx) => {
+        filtered.forEach((opt) => {
           const li = document.createElement("li");
           li.className = "combobox-item";
           li.textContent = opt;
           li.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            input.value = opt;
+            list.classList.add("hidden");
+          });
+          li.addEventListener("touchend", (e) => {
             e.preventDefault();
             input.value = opt;
             list.classList.add("hidden");
@@ -146,7 +117,7 @@
     input.addEventListener("focus", () => renderList(input.value));
     input.addEventListener("input", () => renderList(input.value));
     input.addEventListener("blur", () => {
-      setTimeout(() => list.classList.add("hidden"), 150);
+      setTimeout(() => list.classList.add("hidden"), 180);
     });
     input.addEventListener("keydown", (e) => {
       const items = list.querySelectorAll(".combobox-item");
@@ -184,7 +155,6 @@
       wrapper.className = "field";
       wrapper.dataset.fieldKey = key;
 
-      // Full width for choice groups and large searchable dropdowns
       if (field.type === 2 || field.type === 4 || field.options.length > 20) {
         wrapper.classList.add("full");
       }
@@ -291,7 +261,7 @@
       } else if (field.type === 3 && field.options.length > 20 && value && !field.options.includes(value)) {
         valid = false;
         wrapper.classList.add("invalid");
-        errEl.textContent = `Please select a valid option from the list.`;
+        errEl.textContent = "Please select a valid option from the list.";
       }
 
       data[field.title.trim()] = value;
@@ -300,20 +270,20 @@
     return { valid, data };
   }
 
-  async function dispatchToGitHub(entry) {
-    const cfg = loadConfig();
-    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/actions/workflows/save-entry.yml/dispatches`;
+  async function dispatchToGitHub(entry, token) {
+    const { owner, repo, branch } = getRepoInfo();
+    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/save-entry.yml/dispatches`;
 
     const res = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${cfg.token}`,
+        Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        ref: cfg.branch || "main",
+        ref: branch,
         inputs: {
           payload: JSON.stringify(entry)
         }
@@ -321,6 +291,9 @@
     });
 
     if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem(TOKEN_KEY);
+      }
       let msg = `GitHub API error (${res.status})`;
       try {
         const body = await res.json();
@@ -365,26 +338,34 @@
     const { valid, data } = collectAndValidate();
     if (!valid) {
       showAlert(formAlert, "Please fill in all required fields correctly.", "error");
+      const firstInvalid = fieldsContainer.querySelector(".field.invalid");
+      if (firstInvalid) firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
-    if (!isConfigured()) {
-      showAlert(formAlert, "Please configure your GitHub repository & token first.", "error");
-      openSettings();
-      return;
+    let token = getToken();
+    if (!token) {
+      const entered = window.prompt("Enter GitHub access token (saved once on this device):");
+      if (!entered || !entered.trim()) {
+        showAlert(formAlert, "Submission cancelled: GitHub access token is required.", "error");
+        return;
+      }
+      token = entered.trim();
+      localStorage.setItem(TOKEN_KEY, token);
     }
 
     submitBtn.disabled = true;
-    submitBtn.querySelector(".btn-text").textContent = "Submitting to GitHub...";
+    submitBtn.querySelector(".btn-text").textContent = "Submitting...";
 
     try {
-      await dispatchToGitHub(data);
+      await dispatchToGitHub(data, token);
+      const dateStr = data["Date"] || new Date().toISOString().slice(0, 10);
       showAlert(
         formAlert,
-        "Report submitted! GitHub Actions is now appending this entry to data/pis_daily_report.xlsx.",
+        `Report submitted! Saved to data/pis_daily_report_${dateStr}.xlsx in GitHub.`,
         "success"
       );
-      addRecentRow(data, "Queued in GitHub Actions");
+      addRecentRow(data, "Saved");
       formEl.reset();
       const dateInput = document.getElementById("field_date");
       if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
@@ -407,88 +388,6 @@
     if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
   });
 
-  downloadExcelBtn.addEventListener("click", async () => {
-    const cfg = loadConfig();
-    if (!cfg.owner || !cfg.repo) {
-      openSettings();
-      return;
-    }
-    const branch = cfg.branch || "main";
-    const rawUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data/pis_daily_report.xlsx?ref=${encodeURIComponent(branch)}`;
-
-    try {
-      const headers = { Accept: "application/vnd.github.raw+json" };
-      if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
-      const res = await fetch(rawUrl, { headers });
-      if (!res.ok) {
-        throw new Error(res.status === 404 ? "Excel file not created yet (submit at least one entry first)." : `Download failed (${res.status})`);
-      }
-      const blob = await res.blob();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "pis_daily_report.xlsx";
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } catch (err) {
-      showAlert(formAlert, err.message, "error");
-    }
-  });
-
-  // Settings modal handlers
-  function openSettings() {
-    const cfg = loadConfig();
-    cfgOwner.value = cfg.owner || "";
-    cfgRepo.value = cfg.repo || "";
-    cfgBranch.value = cfg.branch || "main";
-    cfgToken.value = cfg.token || "";
-    hideAlert(settingsAlert);
-    settingsModal.classList.remove("hidden");
-  }
-
-  function closeSettings() {
-    settingsModal.classList.add("hidden");
-  }
-
-  settingsBtn.addEventListener("click", openSettings);
-  bannerConfigBtn.addEventListener("click", openSettings);
-  closeModalBtn.addEventListener("click", closeSettings);
-  modalBackdrop.addEventListener("click", closeSettings);
-
-  settingsForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    saveConfig({
-      owner: cfgOwner.value.trim(),
-      repo: cfgRepo.value.trim(),
-      branch: cfgBranch.value.trim() || "main",
-      token: cfgToken.value.trim()
-    });
-    closeSettings();
-  });
-
-  testConnBtn.addEventListener("click", async () => {
-    hideAlert(settingsAlert);
-    const owner = cfgOwner.value.trim();
-    const repo = cfgRepo.value.trim();
-    const token = cfgToken.value.trim();
-    if (!owner || !repo || !token) {
-      showAlert(settingsAlert, "Enter Owner, Repository, and Token first.", "error");
-      return;
-    }
-    try {
-      const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json"
-        }
-      });
-      if (!res.ok) throw new Error(`Connection failed (${res.status}). Check repo name & token.`);
-      const data = await res.json();
-      showAlert(settingsAlert, `Connected to ${data.full_name} (${data.private ? "Private" : "Public"}).`, "success");
-    } catch (err) {
-      showAlert(settingsAlert, err.message, "error");
-    }
-  });
-
+  captureTokenFromHash();
   renderForm();
-  updateConnectionUI();
 })();
