@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIS Daily Report</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">PIS</span>
+        <div>
+          <h1>PIS Daily Report</h1>
+          <p class="subtitle">Submit daily maintenance &amp; status entries directly to GitHub Excel</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="downloadExcelBtn" class="btn btn-secondary" title="Download latest Excel file from GitHub">
+          Download Excel
+        </button>
+        <button type="button" id="settingsBtn" class="btn btn-outline">
+          <span id="connDot" class="dot dot-off"></span>
+          <span id="connLabel">Configure GitHub</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="setupBanner" class="banner banner-warn hidden">
+      <div>
+        <strong>GitHub not configured yet.</strong>
+        Click <em>Configure GitHub</em> in the top-right to connect your repository and token so submissions save to <code>data/pis_daily_report.xlsx</code>.
+      </div>
+      <button type="button" id="bannerConfigBtn" class="btn btn-sm btn-primary">Setup Now</button>
+    </div>
+
+    <form id="pisForm" class="card" novalidate>
+      <div class="card-header">
+        <h2>Daily Report Entry</h2>
+        <span class="required-note"><span class="req">*</span> Indicates required question</span>
+      </div>
+
+      <div id="formFields" class="form-grid"></div>
+
+      <div id="formAlert" class="alert hidden" role="alert"></div>
+
+      <div class="form-actions">
+        <button type="button" id="clearBtn" class="btn btn-secondary">Clear Form</button>
+        <button type="submit" id="submitBtn" class="btn btn-primary">
+          <span class="btn-text">Submit Report</span>
+        </button>
+      </div>
+    </form>
+
+    <section id="recentSection" class="card hidden">
+      <div class="card-header">
+        <h2>Recent Submissions (This Session)</h2>
+        <span id="recentCount" class="badge">0</span>
+      </div>
+      <div class="table-wrap">
+        <table id="recentTable">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Date</th>
+              <th>PIS MAC ID</th>
+              <th>Location</th>
+              <th>Action Taken</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- GitHub Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">GitHub Repository Settings</h3>
+        <button type="button" id="closeModalBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <p class="help-text">
+          Settings are saved only in this browser's <code>localStorage</code>. Use a Fine-grained Personal Access Token with
+          <strong>Actions (Read &amp; Write)</strong> and <strong>Contents (Read)</strong> permissions for this repository.
+        </p>
+        <div class="field">
+          <label for="cfgOwner">GitHub Owner / Organization <span class="req">*</span></label>
+          <input type="text" id="cfgOwner" placeholder="e.g. your-username" required />
+        </div>
+        <div class="field">
+          <label for="cfgRepo">Repository Name <span class="req">*</span></label>
+          <input type="text" id="cfgRepo" placeholder="e.g. pis-daily-report" required />
+        </div>
+        <div class="field">
+          <label for="cfgBranch">Branch</label>
+          <input type="text" id="cfgBranch" placeholder="main" value="main" />
+        </div>
+        <div class="field">
+          <label for="cfgToken">GitHub Personal Access Token (PAT) <span class="req">*</span></label>
+          <input type="password" id="cfgToken" placeholder="github_pat_... or ghp_..." required />
+        </div>
+        <div id="settingsAlert" class="alert hidden"></div>
+        <div class="modal-footer">
+          <button type="button" id="testConnBtn" class="btn btn-secondary">Test Connection</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="form-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

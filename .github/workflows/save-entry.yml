@@ -1,0 +1,48 @@
+name: Save PIS Entry to Excel
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: "JSON string of the PIS Daily Report form entry"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pis-excel-writer
+  cancel-in-progress: false
+
+jobs:
+  append-excel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install openpyxl
+        run: pip install openpyxl
+
+      - name: Append entry to Excel
+        env:
+          ENTRY_PAYLOAD: ${{ inputs.payload }}
+        run: python .github/scripts/append_excel.py
+
+      - name: Commit and push Excel file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/pis_daily_report.xlsx
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: append PIS daily report entry"
+            git push
+          fi
