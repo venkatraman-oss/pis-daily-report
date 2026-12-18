@@ -1,5 +1,7 @@
 (() => {
   const TOKEN_KEY = "pis_github_token_v1";
+  // Optional: set your Google Apps Script Web App URL here for 100% open-access (no token needed on phones)
+  const RELAY_URL = "";
   const DEFAULT_OWNER = "venkatraman-oss";
   const DEFAULT_REPO = "pis-daily-report";
   const DEFAULT_BRANCH = "main";
@@ -308,6 +310,20 @@
     return { valid, data };
   }
 
+  async function dispatchToRelay(entry) {
+    const res = await fetch(RELAY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(entry)
+    });
+    const text = await res.text();
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch (_) {}
+    if (!res.ok || (parsed && parsed.ok === false)) {
+      throw new Error((parsed && parsed.error) || `Submission failed (${res.status})`);
+    }
+  }
+
   async function dispatchToGitHub(entry, token) {
     const { owner, repo, branch } = getRepoInfo();
     const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/save-entry.yml/dispatches`;
@@ -381,27 +397,34 @@
       return;
     }
 
-    let token = getToken();
-    const tokenBox = document.getElementById("tokenBox");
-    const inlineToken = document.getElementById("inlineToken");
-    if (!token) {
-      const typed = inlineToken ? inlineToken.value.trim() : "";
-      if (!typed) {
-        if (tokenBox) tokenBox.classList.remove("hidden");
-        showAlert(formAlert, "Paste your GitHub access token above once, then tap Submit Report again.", "error");
-        if (inlineToken) inlineToken.focus();
-        return;
+    let token = "";
+    if (!RELAY_URL) {
+      token = getToken();
+      const tokenBox = document.getElementById("tokenBox");
+      const inlineToken = document.getElementById("inlineToken");
+      if (!token) {
+        const typed = inlineToken ? inlineToken.value.trim() : "";
+        if (!typed) {
+          if (tokenBox) tokenBox.classList.remove("hidden");
+          showAlert(formAlert, "Paste your GitHub access token above once, then tap Submit Report again.", "error");
+          if (inlineToken) inlineToken.focus();
+          return;
+        }
+        token = typed;
+        localStorage.setItem(TOKEN_KEY, token);
+        if (tokenBox) tokenBox.classList.add("hidden");
       }
-      token = typed;
-      localStorage.setItem(TOKEN_KEY, token);
-      if (tokenBox) tokenBox.classList.add("hidden");
     }
 
     submitBtn.disabled = true;
     submitBtn.querySelector(".btn-text").textContent = "Submitting...";
 
     try {
-      await dispatchToGitHub(data, token);
+      if (RELAY_URL) {
+        await dispatchToRelay(data);
+      } else {
+        await dispatchToGitHub(data, token);
+      }
       showAlert(formAlert, "Report submitted successfully.", "success");
       addRecentRow(data, "Saved");
       formEl.reset();
