@@ -13,7 +13,7 @@
         "id":  711999253,
         "title":  "In Time ",
         "type":  10,
-        "required":  false,
+        "required":  true,
         "optionsCount":  0,
         "options":  [
 
@@ -23,7 +23,7 @@
         "id":  1455107103,
         "title":  "Out Time",
         "type":  10,
-        "required":  false,
+        "required":  true,
         "optionsCount":  0,
         "options":  [
 
@@ -33,7 +33,7 @@
         "id":  1839381112,
         "title":  "PIS Type",
         "type":  3,
-        "required":  false,
+        "required":  true,
         "optionsCount":  3,
         "options":  [
                         "Type A 10 Line",
@@ -45,7 +45,7 @@
         "id":  1055981332,
         "title":  "Component Type",
         "type":  2,
-        "required":  false,
+        "required":  true,
         "optionsCount":  5,
         "options":  [
                         "Handware",
@@ -677,7 +677,7 @@
         "id":  606453051,
         "title":  "PIS Location name",
         "type":  3,
-        "required":  false,
+        "required":  true,
         "optionsCount":  609,
         "options":  [
                         "Egmore M.M.D.A (Towards HOTEL EVEREST)",
@@ -1295,7 +1295,7 @@
         "id":  344167504,
         "title":  "Issues Types",
         "type":  3,
-        "required":  false,
+        "required":  true,
         "optionsCount":  11,
         "options":  [
                         "EB issues LT point no power",
@@ -1334,7 +1334,7 @@
     {
         "id":  490704301,
         "title":  "PIS Complain Status",
-        "type":  4,
+        "type":  2,
         "required":  true,
         "optionsCount":  4,
         "options":  [
@@ -1347,7 +1347,7 @@
     {
         "id":  1140578200,
         "title":  "PIS Call Status",
-        "type":  4,
+        "type":  2,
         "required":  true,
         "optionsCount":  2,
         "options":  [
