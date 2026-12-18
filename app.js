@@ -371,12 +371,7 @@
 
     try {
       await dispatchToGitHub(data, token);
-      const dateStr = data["Date"] || new Date().toISOString().slice(0, 10);
-      showAlert(
-        formAlert,
-        `Report submitted! Saved to data/pis_daily_report_${dateStr}.xlsx in GitHub.`,
-        "success"
-      );
+      showAlert(formAlert, "Report submitted successfully.", "success");
       addRecentRow(data, "Saved");
       formEl.reset();
       const dateInput = document.getElementById("field_date");
