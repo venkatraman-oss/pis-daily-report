@@ -230,7 +230,7 @@
       } else if (field.type === 2 || field.type === 4) {
         const group = document.createElement("div");
         group.className = "choice-group";
-        const inputType = field.type === 2 ? "radio" : "checkbox";
+        const inputType = "radio";
         field.options.forEach((opt, idx) => {
           const lbl = document.createElement("label");
           lbl.className = "choice-item";
@@ -266,12 +266,9 @@
 
       let value = "";
 
-      if (field.type === 2) {
+      if (field.type === 2 || field.type === 4) {
         const checked = wrapper.querySelector(`input[name="${key}"]:checked`);
         value = checked ? checked.value : "";
-      } else if (field.type === 4) {
-        const checked = Array.from(wrapper.querySelectorAll(`input[name="${key}"]:checked`)).map((el) => el.value);
-        value = checked.join(", ");
       } else {
         const el = wrapper.querySelector(`[name="${key}"]`);
         value = el ? el.value.trim() : "";
