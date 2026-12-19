@@ -1,7 +1,4 @@
 (() => {
-  const TOKEN_KEY = "pis_github_token_v1";
-  // Optional: set your Google Apps Script Web App URL here for 100% open-access (no token needed on phones)
-  const RELAY_URL = "";
   const DEFAULT_OWNER = "venkatraman-oss";
   const DEFAULT_REPO = "pis-daily-report";
   const DEFAULT_BRANCH = "main";
@@ -37,19 +34,6 @@
       return { owner, repo, branch: DEFAULT_BRANCH };
     }
     return { owner: DEFAULT_OWNER, repo: DEFAULT_REPO, branch: DEFAULT_BRANCH };
-  }
-
-  function captureTokenFromHash() {
-    const hash = window.location.hash || "";
-    const match = hash.match(/token=([^&]+)/);
-    if (match && match[1]) {
-      localStorage.setItem(TOKEN_KEY, decodeURIComponent(match[1]));
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
-  }
-
-  function getToken() {
-    return localStorage.getItem(TOKEN_KEY) || "";
   }
 
   function showAlert(el, msg, type) {
@@ -310,51 +294,24 @@
     return { valid, data };
   }
 
-  async function dispatchToRelay(entry) {
-    const res = await fetch(RELAY_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(entry)
+  function buildGitHubIssueUrl(entry) {
+    const { owner, repo } = getRepoInfo();
+    const date = entry["Date"] || new Date().toISOString().slice(0, 10);
+    const mac = entry["PIS MAC ID"] || "";
+    const title = `PIS Report: ${date}${mac ? " - " + mac : ""}`;
+    const body = [
+      "Submitted via PIS Daily Report web form. Do not edit the JSON below — just click **Create** / **Submit new issue**.",
+      "",
+      "```json",
+      JSON.stringify(entry, null, 2),
+      "```"
+    ].join("\n");
+
+    const params = new URLSearchParams({
+      title,
+      body
     });
-    const text = await res.text();
-    let parsed = null;
-    try { parsed = JSON.parse(text); } catch (_) {}
-    if (!res.ok || (parsed && parsed.ok === false)) {
-      throw new Error((parsed && parsed.error) || `Submission failed (${res.status})`);
-    }
-  }
-
-  async function dispatchToGitHub(entry, token) {
-    const { owner, repo, branch } = getRepoInfo();
-    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/save-entry.yml/dispatches`;
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        ref: branch,
-        inputs: {
-          payload: JSON.stringify(entry)
-        }
-      })
-    });
-
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
-        localStorage.removeItem(TOKEN_KEY);
-      }
-      let msg = `GitHub API error (${res.status})`;
-      try {
-        const body = await res.json();
-        if (body.message) msg += `: ${body.message}`;
-      } catch (_) {}
-      throw new Error(msg);
-    }
+    return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/new?${params.toString()}`;
   }
 
   function addRecentRow(entry, statusText) {
@@ -397,44 +354,34 @@
       return;
     }
 
-    let token = "";
-    if (!RELAY_URL) {
-      token = getToken();
-      const tokenBox = document.getElementById("tokenBox");
-      const inlineToken = document.getElementById("inlineToken");
-      if (!token) {
-        const typed = inlineToken ? inlineToken.value.trim() : "";
-        if (!typed) {
-          if (tokenBox) tokenBox.classList.remove("hidden");
-          showAlert(formAlert, "Paste your GitHub access token above once, then tap Submit Report again.", "error");
-          if (inlineToken) inlineToken.focus();
-          return;
-        }
-        token = typed;
-        localStorage.setItem(TOKEN_KEY, token);
-        if (tokenBox) tokenBox.classList.add("hidden");
-      }
-    }
-
     submitBtn.disabled = true;
-    submitBtn.querySelector(".btn-text").textContent = "Submitting...";
+    submitBtn.querySelector(".btn-text").textContent = "Opening GitHub...";
 
     try {
-      if (RELAY_URL) {
-        await dispatchToRelay(data);
+      const issueUrl = buildGitHubIssueUrl(data);
+      const opened = window.open(issueUrl, "_blank", "noopener");
+      if (opened) {
+        showAlert(formAlert, "Opened GitHub in a new tab. Click 'Create' (Submit new issue) to save your report to Excel — no token required.", "success");
       } else {
-        await dispatchToGitHub(data, token);
+        showAlert(formAlert, "Popup blocked — click the link below or allow popups to submit on GitHub.", "error");
+        const link = document.createElement("a");
+        link.href = issueUrl;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = " Click here to submit on GitHub";
+        link.style.color = "inherit";
+        link.style.textDecoration = "underline";
+        formAlert.appendChild(link);
       }
-      showAlert(formAlert, "Report submitted successfully.", "success");
-      addRecentRow(data, "Saved");
+      addRecentRow(data, "Pending GitHub submit");
       formEl.reset();
       const dateInput = document.getElementById("field_date");
       if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
     } catch (err) {
-      showAlert(formAlert, err.message || "Failed to submit report.", "error");
+      showAlert(formAlert, err.message || "Failed to prepare report submission.", "error");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.querySelector(".btn-text").textContent = "Submit Report";
+      submitBtn.querySelector(".btn-text").textContent = "SUBMIT REPORT";
     }
   });
 
@@ -449,6 +396,5 @@
     if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
   });
 
-  captureTokenFromHash();
   renderForm();
 })();

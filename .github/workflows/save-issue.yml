@@ -1,0 +1,96 @@
+name: Save PIS Entry from Issue
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: pis-excel-writer
+  cancel-in-progress: false
+
+jobs:
+  append-excel:
+    if: contains(github.event.issue.labels.*.name, 'pis-entry') || startsWith(github.event.issue.title, 'PIS Report:')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install openpyxl
+        run: pip install openpyxl
+
+      - name: Parse issue payload and append to Excel
+        id: save
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python - <<'EOF'
+          import json, os, re, subprocess, sys
+
+          body = os.environ.get("ISSUE_BODY", "")
+          # Extract JSON from ```json ... ``` fenced block (preferred) or raw body
+          m = re.search(r"```json\s*(\{.*?\})\s*```", body, re.DOTALL)
+          raw = m.group(1) if m else body.strip()
+
+          try:
+              data = json.loads(raw)
+          except json.JSONDecodeError as e:
+              print(f"ERROR: Invalid JSON payload in issue body: {e}", file=sys.stderr)
+              sys.exit(1)
+
+          env = os.environ.copy()
+          env["ENTRY_PAYLOAD"] = json.dumps(data)
+          subprocess.run([sys.executable, ".github/scripts/append_excel.py"], env=env, check=True)
+          EOF
+
+      - name: Commit and push Excel file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: append PIS daily report entry (issue #${{ github.event.issue.number }})"
+            git push
+          fi
+
+      - name: Comment and close issue
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: "Report saved to Excel (`data/`) successfully."
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: "closed",
+              state_reason: "completed"
+            });
+
+      - name: Comment on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: "Failed to save this entry to Excel. Please check the JSON payload format or contact the repository owner."
+            });
