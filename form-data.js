@@ -48,7 +48,7 @@
         "required":  true,
         "optionsCount":  5,
         "options":  [
-                        "Handware",
+                        "PIS Board",
                         "Software",
                         "OBU",
                         "Biomatrices",
