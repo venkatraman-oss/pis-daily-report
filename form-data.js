@@ -10,6 +10,16 @@ window.PIS_FORM_SCHEMA = [
                     ]
     },
     {
+        "id":  900000002,
+        "title":  "Check In",
+        "type":  4,
+        "required":  true,
+        "optionsCount":  1,
+        "options":  [
+                        "Check In"
+                    ]
+    },
+    {
         "id":  711999253,
         "title":  "In Time ",
         "type":  10,

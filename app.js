@@ -226,6 +226,23 @@
           inp.name = key;
           inp.value = opt;
           inp.id = `field_${key}_${idx}`;
+          if (key === "check_in") {
+            inp.addEventListener("change", () => {
+              const inInput = document.getElementById("field_in_time");
+              if (inInput && inp.checked) {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, "0");
+                const mm = String(now.getMinutes()).padStart(2, "0");
+                inInput.value = `${hh}:${mm}`;
+                const inWrap = inInput.closest(".field");
+                if (inWrap) {
+                  inWrap.classList.remove("invalid");
+                  const inErr = inWrap.querySelector(".error-msg");
+                  if (inErr) inErr.textContent = "";
+                }
+              }
+            });
+          }
           if (key === "pis_call_status") {
             inp.addEventListener("change", () => {
               const outInput = document.getElementById("field_out_time");
