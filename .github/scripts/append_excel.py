@@ -622,7 +622,10 @@ def main() -> None:
         wb = create_daily_workbook()
         ws = wb.active
 
-    timestamp = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
+    now_ist = datetime.now(IST)
+    hour_12 = now_ist.hour % 12 or 12
+    ampm = "am" if now_ist.hour < 12 else "pm"
+    timestamp = f"{hour_12}:{now_ist.strftime('%M:%S')} {ampm}, {now_ist.strftime('%A, %d %B %Y')} (IST)"
     row = [timestamp] + [str(entry.get(col, "")).strip() for col in COLUMNS[1:]]
     for col_idx, col_name in enumerate(COLUMNS, start=1):
         ws.cell(row=1, column=col_idx, value=col_name)
