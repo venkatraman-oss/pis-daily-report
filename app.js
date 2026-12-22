@@ -226,6 +226,23 @@
           inp.name = key;
           inp.value = opt;
           inp.id = `field_${key}_${idx}`;
+          if (key === "pis_call_status") {
+            inp.addEventListener("change", () => {
+              const outInput = document.getElementById("field_out_time");
+              if (outInput && inp.checked) {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, "0");
+                const mm = String(now.getMinutes()).padStart(2, "0");
+                outInput.value = `${hh}:${mm}`;
+                const outWrap = outInput.closest(".field");
+                if (outWrap) {
+                  outWrap.classList.remove("invalid");
+                  const outErr = outWrap.querySelector(".error-msg");
+                  if (outErr) outErr.textContent = "";
+                }
+              }
+            });
+          }
           lbl.appendChild(inp);
           lbl.appendChild(document.createTextNode(opt));
           group.appendChild(lbl);

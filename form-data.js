@@ -20,16 +20,6 @@ window.PIS_FORM_SCHEMA = [
                     ]
     },
     {
-        "id":  1455107103,
-        "title":  "Out Time",
-        "type":  10,
-        "required":  true,
-        "optionsCount":  0,
-        "options":  [
-
-                    ]
-    },
-    {
         "id":  1839381112,
         "title":  "PIS Type",
         "type":  3,
@@ -1356,17 +1346,6 @@ window.PIS_FORM_SCHEMA = [
                     ]
     },
     {
-        "id":  1140578200,
-        "title":  "PIS Call Status",
-        "type":  2,
-        "required":  true,
-        "optionsCount":  2,
-        "options":  [
-                        "Open",
-                        "Close"
-                    ]
-    },
-    {
         "id":  730597320,
         "title":  "Fault Component S/N",
         "type":  0,
@@ -1420,6 +1399,27 @@ window.PIS_FORM_SCHEMA = [
         "title":  "Remarks",
         "type":  1,
         "required":  false,
+        "optionsCount":  0,
+        "options":  [
+
+                    ]
+    },
+    {
+        "id":  1140578200,
+        "title":  "PIS Call Status",
+        "type":  2,
+        "required":  true,
+        "optionsCount":  2,
+        "options":  [
+                        "Open",
+                        "Close"
+                    ]
+    },
+    {
+        "id":  1455107103,
+        "title":  "Out Time",
+        "type":  10,
+        "required":  true,
         "optionsCount":  0,
         "options":  [
 
