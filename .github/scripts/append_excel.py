@@ -26,6 +26,7 @@ COLUMNS = [
     "Spare S/N number",
     "Team",
     "Remarks",
+    "Work Type",
 ]
 
 ISSUE_TYPES = [
@@ -623,7 +624,8 @@ def main() -> None:
 
     timestamp = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
     row = [timestamp] + [str(entry.get(col, "")).strip() for col in COLUMNS[1:]]
-    ws.cell(row=1, column=1, value=COLUMNS[0])
+    for col_idx, col_name in enumerate(COLUMNS, start=1):
+        ws.cell(row=1, column=col_idx, value=col_name)
     ws.append(row)
     style_ref_table(ws, 1, COLUMNS, status_cols={11, 12})
 

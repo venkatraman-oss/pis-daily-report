@@ -1,4 +1,4 @@
-﻿window.PIS_FORM_SCHEMA = [
+window.PIS_FORM_SCHEMA = [
     {
         "id":  1106833739,
         "title":  "Date",
@@ -1289,6 +1289,17 @@
                         "Kuthambakkam (Towards VELLAVEDU)",
                         "Tambaram Sanatorium B.T (Towards Tambaram TB Hospital)",
                         "M.G.R.KOYAMBEDU B.T CMBT 2"
+                    ]
+    },
+    {
+        "id":  900000001,
+        "title":  "Work Type",
+        "type":  4,
+        "required":  true,
+        "optionsCount":  2,
+        "options":  [
+                        "Rectification",
+                        "Preventive Maintenance"
                     ]
     },
     {
