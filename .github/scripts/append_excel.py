@@ -41,6 +41,9 @@ ISSUE_TYPES = [
     "GCC related work",
     "UPS fault",
     "Route Verification",
+    "P10 card",
+    "FRC cable",
+    "PM",
 ]
 
 DATA_DIR = Path("data")

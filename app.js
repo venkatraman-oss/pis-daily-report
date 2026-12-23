@@ -6,6 +6,17 @@
 
   const schema = window.PIS_FORM_SCHEMA || [];
 
+  // Reverse lookup map: PIS Location name (normalized) -> PIS MAC ID
+  const LOCATION_TO_MAC = {};
+  if (window.PIS_MAC_TO_LOCATION) {
+    Object.entries(window.PIS_MAC_TO_LOCATION).forEach(([mac, loc]) => {
+      const locKey = String(loc || "").trim().toLowerCase();
+      if (locKey && !LOCATION_TO_MAC[locKey]) {
+        LOCATION_TO_MAC[locKey] = mac.trim();
+      }
+    });
+  }
+
   const formEl = document.getElementById("pisForm");
   const fieldsContainer = document.getElementById("formFields");
   const formAlert = document.getElementById("formAlert");
@@ -66,16 +77,23 @@
     let activeIndex = -1;
     let filtered = [];
 
+    function syncLinkedField(val) {
+      const trimmed = val.trim();
+      if (key === "pis_mac_id" && window.PIS_MAC_TO_LOCATION) {
+        const loc = window.PIS_MAC_TO_LOCATION[trimmed];
+        const locInput = document.getElementById("field_pis_location_name");
+        if (loc && locInput) locInput.value = loc;
+      } else if (key === "pis_location_name") {
+        const mac = LOCATION_TO_MAC[trimmed.toLowerCase()];
+        const macInput = document.getElementById("field_pis_mac_id");
+        if (mac && macInput) macInput.value = mac;
+      }
+    }
+
     function selectOption(val) {
       input.value = val;
       list.classList.add("hidden");
-      if (key === "pis_mac_id" && window.PIS_MAC_TO_LOCATION) {
-        const loc = window.PIS_MAC_TO_LOCATION[val.trim()];
-        const locInput = document.getElementById("field_pis_location_name");
-        if (loc && locInput) {
-          locInput.value = loc;
-        }
-      }
+      syncLinkedField(val);
     }
 
     function renderList(query) {
@@ -114,11 +132,7 @@
     input.addEventListener("focus", () => renderList(input.value));
     input.addEventListener("input", () => {
       renderList(input.value);
-      if (key === "pis_mac_id" && window.PIS_MAC_TO_LOCATION) {
-        const loc = window.PIS_MAC_TO_LOCATION[input.value.trim()];
-        const locInput = document.getElementById("field_pis_location_name");
-        if (loc && locInput) locInput.value = loc;
-      }
+      syncLinkedField(input.value);
     });
     input.addEventListener("blur", () => {
       setTimeout(() => list.classList.add("hidden"), 180);

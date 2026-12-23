@@ -1307,7 +1307,7 @@ window.PIS_FORM_SCHEMA = [
         "title":  "Issues Types",
         "type":  3,
         "required":  true,
-        "optionsCount":  11,
+        "optionsCount":  14,
         "options":  [
                         "EB issues LT point no power",
                         "Area Power shutdown",
@@ -1319,7 +1319,10 @@ window.PIS_FORM_SCHEMA = [
                         "RCCB breaker tripped",
                         "GCC related work",
                         "UPS fault",
-                        "Route Verification"
+                        "Route Verification",
+                        "P10 card",
+                        "FRC cable",
+                        "PM"
                     ]
     },
     {
@@ -1327,7 +1330,7 @@ window.PIS_FORM_SCHEMA = [
         "title":  "Action Taken",
         "type":  3,
         "required":  true,
-        "optionsCount":  11,
+        "optionsCount":  14,
         "options":  [
                         "Autiomatic power resume",
                         "EB power supply reconnected",
@@ -1339,7 +1342,10 @@ window.PIS_FORM_SCHEMA = [
                         "RCCB Restarted",
                         "GCC work in process",
                         "UPS replacement done",
-                        "SMPS replacement done"
+                        "SMPS replacement done",
+                        "P10 card replacement done",
+                        "FRC cable replacement done",
+                        "PM"
                     ]
     },
     {
