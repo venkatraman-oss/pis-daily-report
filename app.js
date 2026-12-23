@@ -429,5 +429,127 @@
     if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
   });
 
+  function getTodayIST() {
+    const now = new Date();
+    const istMs = now.getTime() + (now.getTimezoneOffset() + 330) * 60000;
+    return new Date(istMs).toISOString().slice(0, 10);
+  }
+
+  function csvEscape(val) {
+    const s = String(val ?? "");
+    if (/[",\r\n]/.test(s)) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  }
+
+  function initExportBar() {
+    const exportDate = document.getElementById("exportDate");
+    const exportEngineer = document.getElementById("exportEngineer");
+    const exportBtn = document.getElementById("exportCsvBtn");
+    const exportAlert = document.getElementById("exportAlert");
+    if (!exportDate || !exportEngineer || !exportBtn || !exportAlert) return;
+
+    exportDate.value = getTodayIST();
+
+    const engField = schema.find((f) => slugify(f.title) === "engineer_names" || slugify(f.title) === "team");
+    if (engField && Array.isArray(engField.options)) {
+      engField.options.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        exportEngineer.appendChild(opt);
+      });
+    }
+
+    exportBtn.addEventListener("click", async () => {
+      hideAlert(exportAlert);
+      const dateStr = (exportDate.value || getTodayIST()).trim();
+      const selectedEng = exportEngineer.value || "__ALL__";
+
+      if (!window.XLSX) {
+        showAlert(exportAlert, "Excel reader failed to load. Please refresh the page and try again.", "error");
+        return;
+      }
+
+      const { owner, repo, branch } = getRepoInfo();
+      const fileUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/data/pis_daily_report_${dateStr}.xlsx?t=${Date.now()}`;
+
+      exportBtn.disabled = true;
+      exportBtn.querySelector("span").textContent = "EXPORTING...";
+
+      try {
+        const res = await fetch(fileUrl, { cache: "no-store" });
+        if (res.status === 404) {
+          throw new Error(`No report entries found for ${dateStr}.`);
+        }
+        if (!res.ok) {
+          throw new Error(`Failed to fetch report for ${dateStr} (HTTP ${res.status}).`);
+        }
+
+        const buf = await res.arrayBuffer();
+        const wb = window.XLSX.read(buf, { type: "array" });
+        const sheetName = wb.SheetNames[0];
+        if (!sheetName) throw new Error(`Report file for ${dateStr} is empty.`);
+
+        const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
+        if (rows.length < 2) {
+          throw new Error(`No entries recorded yet for ${dateStr}.`);
+        }
+
+        const headers = rows[0].map((h) => String(h || "").trim());
+        const dataRows = rows.slice(1).filter((r) => r.some((cell) => String(cell ?? "").trim() !== ""));
+
+        let filtered = dataRows;
+        if (selectedEng !== "__ALL__") {
+          const engColIdx = headers.findIndex((h) => {
+            const low = h.toLowerCase();
+            return low === "engineer names" || low === "team";
+          });
+          if (engColIdx === -1) {
+            throw new Error("Could not find 'Engineer Names' column in the report.");
+          }
+          const target = selectedEng.trim().toLowerCase();
+          filtered = dataRows.filter((r) => {
+            const cell = String(r[engColIdx] || "").toLowerCase();
+            const names = cell.split(",").map((s) => s.trim()).filter(Boolean);
+            return names.includes(target);
+          });
+        }
+
+        if (filtered.length === 0) {
+          const who = selectedEng === "__ALL__" ? "any engineer" : selectedEng;
+          throw new Error(`No entries found for ${who} on ${dateStr}.`);
+        }
+
+        const csvLines = [headers.map(csvEscape).join(",")];
+        filtered.forEach((r) => {
+          const padded = headers.map((_, idx) => csvEscape(r[idx] ?? ""));
+          csvLines.push(padded.join(","));
+        });
+
+        const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const safeName = selectedEng === "__ALL__" ? "All_Engineers" : selectedEng.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+        a.href = url;
+        a.download = `PIS_Report_${safeName}_${dateStr}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        const whoLabel = selectedEng === "__ALL__" ? "All Engineers" : selectedEng;
+        showAlert(exportAlert, `Downloaded ${filtered.length} entr${filtered.length === 1 ? "y" : "ies"} for ${whoLabel} (${dateStr}).`, "success");
+      } catch (err) {
+        showAlert(exportAlert, err.message || "Failed to export CSV.", "error");
+      } finally {
+        exportBtn.disabled = false;
+        exportBtn.querySelector("span").textContent = "EXPORT CSV";
+      }
+    });
+  }
+
+  initExportBar();
   renderForm();
 })();

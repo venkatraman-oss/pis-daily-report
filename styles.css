@@ -388,6 +388,50 @@ th {
   display: none !important;
 }
 
+/* Export CSV Card */
+.export-card {
+  padding: 16px 20px;
+}
+
+.export-header {
+  margin-bottom: 12px;
+}
+
+.export-grid {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.export-action .btn-secondary {
+  height: 44px;
+  padding: 0 18px;
+  background: rgba(34, 211, 238, 0.14);
+  color: var(--accent);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.export-action .btn-secondary:hover:not(:disabled) {
+  background: rgba(34, 211, 238, 0.24);
+}
+
+.export-action .btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.export-card .alert {
+  margin-top: 12px;
+}
+
 /* Mobile Auto-Layout */
 @media (max-width: 680px) {
   .container {
@@ -400,6 +444,15 @@ th {
 
   .card {
     padding: 16px;
+  }
+
+  .export-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .export-action .btn-secondary {
+    width: 100%;
   }
 
   .form-grid {

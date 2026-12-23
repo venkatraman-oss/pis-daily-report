@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PIS Daily Report</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261223c" />
 </head>
 <body>
   <main class="container">
@@ -16,6 +16,34 @@
       <h1>PIS Daily Report</h1>
       <p class="subtitle">Field Maintenance &amp; Status Entry · Auto-saved to Daily Excel</p>
     </header>
+
+    <section id="exportSection" class="card export-card">
+      <div class="card-header export-header">
+        <div class="card-title">
+          <span class="chevron">&gt;</span>
+          <span>EXPORT TO CSV REPORT</span>
+        </div>
+        <span class="badge">EOD · 9:30 PM IST</span>
+      </div>
+      <div class="export-grid">
+        <div class="field">
+          <label for="exportDate">Date</label>
+          <input type="date" id="exportDate" />
+        </div>
+        <div class="field">
+          <label for="exportEngineer">Engineer Name</label>
+          <select id="exportEngineer">
+            <option value="__ALL__">All Engineers</option>
+          </select>
+        </div>
+        <div class="field export-action">
+          <button type="button" id="exportCsvBtn" class="btn btn-secondary">
+            <span>EXPORT CSV</span>
+          </button>
+        </div>
+      </div>
+      <div id="exportAlert" class="alert hidden" role="alert"></div>
+    </section>
 
     <form id="pisForm" class="card" novalidate>
       <div class="card-header">
@@ -63,7 +91,8 @@
     </section>
   </main>
 
-  <script src="form-data.js?v=20261223b"></script>
-  <script src="app.js?v=20261223b"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="form-data.js?v=20261223c"></script>
+  <script src="app.js?v=20261223c"></script>
 </body>
 </html>
