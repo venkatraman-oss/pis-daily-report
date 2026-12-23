@@ -1394,7 +1394,7 @@ window.PIS_FORM_SCHEMA = [
     {
         "id":  842164132,
         "title":  "Team",
-        "type":  3,
+        "type":  4,
         "required":  true,
         "optionsCount":  10,
         "options":  [
