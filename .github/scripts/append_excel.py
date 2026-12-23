@@ -24,7 +24,7 @@ COLUMNS = [
     "Fault Component S/N",
     "Spare used if any",
     "Spare S/N number",
-    "Team",
+    "Engineer Names",
     "Remarks",
     "Work Type",
 ]
@@ -295,10 +295,10 @@ def build_summary_workbook(entries: list[dict]) -> None:
     for c_idx, h in enumerate(trend_headers, start=1):
         ws_trend.cell(row=h_row, column=c_idx, value=h)
 
-    teams = sorted({e.get("Team") or "Unassigned" for e in entries})
+    teams = sorted({e.get("Engineer Names") or e.get("Team") or "Unassigned" for e in entries})
     per_team_date: dict[str, dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
     for e in entries:
-        t = e.get("Team") or "Unassigned"
+        t = e.get("Engineer Names") or e.get("Team") or "Unassigned"
         d = e.get("Date") or curr_date
         per_team_date[t][d].append(contains_token(e.get("PIS Complain Status", ""), "Completed"))
 
@@ -398,7 +398,7 @@ def build_summary_workbook(entries: list[dict]) -> None:
 
     person_stats: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     for e in entries:
-        team = e.get("Team") or "Unassigned"
+        team = e.get("Engineer Names") or e.get("Team") or "Unassigned"
         c_status = e.get("PIS Complain Status", "")
         call_status = e.get("PIS Call Status", "")
         s = person_stats[team]
