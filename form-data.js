@@ -1365,7 +1365,7 @@ window.PIS_FORM_SCHEMA = [
         "id":  730597320,
         "title":  "Fault Component S/N",
         "type":  0,
-        "required":  true,
+        "required":  false,
         "optionsCount":  0,
         "options":  [
 
@@ -1375,7 +1375,7 @@ window.PIS_FORM_SCHEMA = [
         "id":  203506545,
         "title":  "Spare used if any",
         "type":  0,
-        "required":  true,
+        "required":  false,
         "optionsCount":  0,
         "options":  [
 
@@ -1385,7 +1385,7 @@ window.PIS_FORM_SCHEMA = [
         "id":  491094977,
         "title":  "Spare S/N number",
         "type":  0,
-        "required":  true,
+        "required":  false,
         "optionsCount":  0,
         "options":  [
 
@@ -1396,7 +1396,7 @@ window.PIS_FORM_SCHEMA = [
         "title":  "Engineer Names",
         "type":  4,
         "required":  true,
-        "optionsCount":  10,
+        "optionsCount":  11,
         "options":  [
                         "Raghul",
                         "Kumaran",
@@ -1407,7 +1407,8 @@ window.PIS_FORM_SCHEMA = [
                         "Uday Kumar",
                         "Sanjay Kumar",
                         "Jyothivel M",
-                        "Sathish M"
+                        "Sathish M",
+                        "Bhanu"
                     ]
     },
     {
