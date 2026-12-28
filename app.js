@@ -99,8 +99,8 @@
     function renderList(query) {
       const q = query.trim().toLowerCase();
       filtered = q
-        ? field.options.filter((o) => o.toLowerCase().includes(q)).slice(0, 80)
-        : field.options.slice(0, 80);
+        ? field.options.filter((o) => o.toLowerCase().includes(q))
+        : field.options.slice();
 
       list.innerHTML = "";
       activeIndex = -1;
@@ -115,11 +115,22 @@
           const li = document.createElement("li");
           li.className = "combobox-item";
           li.textContent = opt;
+          let touchStartY = 0;
+          let touchMoved = false;
           li.addEventListener("mousedown", (e) => {
             e.preventDefault();
             selectOption(opt);
           });
+          li.addEventListener("touchstart", (e) => {
+            touchStartY = e.touches && e.touches[0] ? e.touches[0].clientY : 0;
+            touchMoved = false;
+          }, { passive: true });
+          li.addEventListener("touchmove", (e) => {
+            const y = e.touches && e.touches[0] ? e.touches[0].clientY : touchStartY;
+            if (Math.abs(y - touchStartY) > 6) touchMoved = true;
+          }, { passive: true });
           li.addEventListener("touchend", (e) => {
+            if (touchMoved) return;
             e.preventDefault();
             selectOption(opt);
           });
@@ -128,6 +139,11 @@
       }
       list.classList.remove("hidden");
     }
+
+    // Keep list open while dragging the scrollbar on desktop
+    list.addEventListener("mousedown", (e) => {
+      if (e.target === list) e.preventDefault();
+    });
 
     input.addEventListener("focus", () => renderList(input.value));
     input.addEventListener("input", () => {

@@ -257,9 +257,14 @@ select:focus {
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  max-height: 240px;
+  max-height: 260px;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) #091220;
   background: #0d1a2e;
   border: 1px solid var(--accent);
   border-radius: 10px;
@@ -268,6 +273,20 @@ select:focus {
   list-style: none;
   margin: 0;
   padding: 6px;
+}
+
+.combobox-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.combobox-list::-webkit-scrollbar-track {
+  background: #091220;
+  border-radius: 8px;
+}
+
+.combobox-list::-webkit-scrollbar-thumb {
+  background: rgba(34, 211, 238, 0.6);
+  border-radius: 8px;
 }
 
 .combobox-item {
