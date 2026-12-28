@@ -1,12 +1,14 @@
 /**
- * Google Apps Script Web App — Open-Access Relay + Google Drive Single-Sheet Daily Report
+ * Google Apps Script Web App — Open-Access Relay + Single Google Sheet Daily Report
  *
- * Setup / Update Steps:
+ * Target Google Sheet:
+ *   https://docs.google.com/spreadsheets/d/1DmRoe7hvHfijlArzYHDA3cAxhP2hR1qM_bf2LwIiMZQ/edit
+ *
+ * Setup / Update Steps (~1 minute):
  * 1. Open your existing Apps Script project at https://script.google.com
  * 2. Replace Code.gs with this entire file and click Save (Ctrl+S).
  * 3. Select "setupDriveSheet" in the top function dropdown and click Run once
- *    to authorize Google Drive + Google Sheets and create the folder & sheet:
- *      Google Drive / pis-daily-report / pis-daily-report  (tab: "Daily Report")
+ *    to authorize Google Sheets access and add the styled header row.
  * 4. Click Deploy -> Manage deployments -> Edit (pencil icon)
  *    -> Version: "New version" -> Deploy (keeps your exact same /exec URL!).
  */
@@ -16,9 +18,8 @@ const GITHUB_REPO = "pis-daily-report";
 const GITHUB_BRANCH = "main";
 const WORKFLOW_FILE = "save-entry.yml";
 
-// Google Drive folder and single Google Sheet settings
-const DRIVE_FOLDER_NAME = "pis-daily-report";
-const SHEET_FILE_NAME = "pis-daily-report";
+// Target single Google Sheet ID
+const SHEET_ID = "1DmRoe7hvHfijlArzYHDA3cAxhP2hR1qM_bf2LwIiMZQ";
 const SHEET_TAB_NAME = "Daily Report";
 
 const COLUMNS = [
@@ -49,41 +50,8 @@ function formatTimestampIST(dateObj) {
   return timePart + ", " + datePart + " (IST)";
 }
 
-function getOrCreateFolder(name) {
-  const folders = DriveApp.getFoldersByName(name);
-  if (folders.hasNext()) {
-    return folders.next();
-  }
-  return DriveApp.createFolder(name);
-}
-
 function getOrCreateSheet() {
-  const props = PropertiesService.getScriptProperties();
-  const cachedId = props.getProperty("SHEET_ID");
-  let ss = null;
-
-  if (cachedId) {
-    try {
-      ss = SpreadsheetApp.openById(cachedId);
-    } catch (_) {
-      ss = null;
-    }
-  }
-
-  if (!ss) {
-    const folder = getOrCreateFolder(DRIVE_FOLDER_NAME);
-    const files = folder.getFilesByName(SHEET_FILE_NAME);
-    if (files.hasNext()) {
-      ss = SpreadsheetApp.open(files.next());
-    } else {
-      ss = SpreadsheetApp.create(SHEET_FILE_NAME);
-      const createdFile = DriveApp.getFileById(ss.getId());
-      folder.addFile(createdFile);
-      DriveApp.getRootFolder().removeFile(createdFile);
-    }
-    props.setProperty("SHEET_ID", ss.getId());
-  }
-
+  const ss = SpreadsheetApp.openById(SHEET_ID);
   let sheet = ss.getSheetByName(SHEET_TAB_NAME);
   if (!sheet) {
     sheet = ss.getSheets()[0];
@@ -125,8 +93,8 @@ function appendToDriveSheet(entry) {
 }
 
 /**
- * Run this once manually in the Apps Script editor to authorize permissions
- * and create the Google Drive folder & single sheet immediately.
+ * Run this once manually in the Apps Script editor to authorize Google Sheets
+ * access and initialize the header row in the target sheet.
  */
 function setupDriveSheet() {
   const sheet = getOrCreateSheet();
@@ -147,7 +115,7 @@ function doPost(e) {
       return jsonOut({ ok: false, error: "Invalid JSON payload" });
     }
 
-    // 1. Append to the single Google Sheet inside Drive folder "pis-daily-report"
+    // 1. Append to the single Google Sheet
     let driveSaved = false;
     let driveError = "";
     try {
@@ -213,7 +181,7 @@ function doPost(e) {
 function doGet() {
   return jsonOut({
     ok: true,
-    message: "PIS Daily Report Relay is active (Google Drive single sheet enabled)"
+    message: "PIS Daily Report Relay is active (Google Sheet connected)"
   });
 }
 
