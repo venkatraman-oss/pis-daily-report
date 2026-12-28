@@ -47,6 +47,7 @@ ISSUE_TYPES = [
 ]
 
 DATA_DIR = Path("data")
+MASTER_EXCEL_PATH = DATA_DIR / "pis_daily_report.xlsx"
 SUMMARY_PATH = DATA_DIR / "pis_summary_report.xlsx"
 
 THIN_BORDER = Border(
@@ -93,12 +94,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def get_excel_path(entry: dict) -> Path:
-    raw_date = str(entry.get("Date", "")).strip()
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_date):
-        date_str = raw_date
-    else:
-        date_str = datetime.now(IST).strftime("%Y-%m-%d")
-    return DATA_DIR / f"pis_daily_report_{date_str}.xlsx"
+    return MASTER_EXCEL_PATH
 
 
 def add_banner(ws, title: str, subtitle: str, span_cols: int) -> int:
@@ -242,20 +238,30 @@ def create_daily_workbook() -> Workbook:
     return wb
 
 
+def read_entries_from_workbook(path: Path) -> list[dict]:
+    wb = load_workbook(path, read_only=True, data_only=True)
+    ws = wb.active
+    rows = list(ws.iter_rows(values_only=True))
+    if not rows:
+        return []
+    headers = [str(h or "").strip() for h in rows[0]]
+    items: list[dict] = []
+    for r in rows[1:]:
+        if not any(r):
+            continue
+        item = {headers[i]: ("" if i >= len(r) or r[i] is None else str(r[i]).strip()) for i in range(len(headers))}
+        if "Engineer Names" not in item and "Team" in item:
+            item["Engineer Names"] = item["Team"]
+        items.append(item)
+    return items
+
+
 def load_all_entries() -> list[dict]:
+    if MASTER_EXCEL_PATH.exists():
+        return read_entries_from_workbook(MASTER_EXCEL_PATH)
     entries: list[dict] = []
     for path in sorted(DATA_DIR.glob("pis_daily_report_*.xlsx")):
-        wb = load_workbook(path, read_only=True, data_only=True)
-        ws = wb.active
-        rows = list(ws.iter_rows(values_only=True))
-        if not rows:
-            continue
-        headers = [str(h or "").strip() for h in rows[0]]
-        for r in rows[1:]:
-            if not any(r):
-                continue
-            item = {headers[i]: ("" if i >= len(r) or r[i] is None else str(r[i]).strip()) for i in range(len(headers))}
-            entries.append(item)
+        entries.extend(read_entries_from_workbook(path))
     return entries
 
 
@@ -624,6 +630,12 @@ def main() -> None:
     else:
         wb = create_daily_workbook()
         ws = wb.active
+        # One-time migration: carry over all existing date-wise reports into the single sheet
+        for old_path in sorted(DATA_DIR.glob("pis_daily_report_*.xlsx")):
+            for old_entry in read_entries_from_workbook(old_path):
+                old_row = [str(old_entry.get(col, "")).strip() for col in COLUMNS]
+                ws.append(old_row)
+            print(f"Migrated historical rows from {old_path}")
 
     now_ist = datetime.now(IST)
     hour_12 = now_ist.hour % 12 or 12

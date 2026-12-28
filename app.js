@@ -480,7 +480,7 @@
 
     exportBtn.addEventListener("click", async () => {
       hideAlert(exportAlert);
-      const dateStr = (exportDate.value || getTodayIST()).trim();
+      const dateStr = (exportDate.value || "").trim();
       const selectedEng = exportEngineer.value || "__ALL__";
 
       if (!window.XLSX) {
@@ -489,7 +489,7 @@
       }
 
       const { owner, repo, branch } = getRepoInfo();
-      const fileUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/data/pis_daily_report_${dateStr}.xlsx?t=${Date.now()}`;
+      const fileUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/data/pis_daily_report.xlsx?t=${Date.now()}`;
 
       exportBtn.disabled = true;
       exportBtn.querySelector("span").textContent = "EXPORTING...";
@@ -497,26 +497,32 @@
       try {
         const res = await fetch(fileUrl, { cache: "no-store" });
         if (res.status === 404) {
-          throw new Error(`No report entries found for ${dateStr}.`);
+          throw new Error("Master report file (data/pis_daily_report.xlsx) not generated yet. Submit one entry and try again.");
         }
         if (!res.ok) {
-          throw new Error(`Failed to fetch report for ${dateStr} (HTTP ${res.status}).`);
+          throw new Error(`Failed to fetch report (HTTP ${res.status}).`);
         }
 
         const buf = await res.arrayBuffer();
         const wb = window.XLSX.read(buf, { type: "array" });
         const sheetName = wb.SheetNames[0];
-        if (!sheetName) throw new Error(`Report file for ${dateStr} is empty.`);
+        if (!sheetName) throw new Error("Master report file is empty.");
 
         const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
         if (rows.length < 2) {
-          throw new Error(`No entries recorded yet for ${dateStr}.`);
+          throw new Error("No entries recorded yet.");
         }
 
         const headers = rows[0].map((h) => String(h || "").trim());
         const dataRows = rows.slice(1).filter((r) => r.some((cell) => String(cell ?? "").trim() !== ""));
 
         let filtered = dataRows;
+        if (dateStr) {
+          const dateColIdx = headers.findIndex((h) => h.toLowerCase() === "date");
+          if (dateColIdx !== -1) {
+            filtered = filtered.filter((r) => String(r[dateColIdx] || "").trim() === dateStr);
+          }
+        }
         if (selectedEng !== "__ALL__") {
           const engColIdx = headers.findIndex((h) => {
             const low = h.toLowerCase();
@@ -526,7 +532,7 @@
             throw new Error("Could not find 'Engineer Names' column in the report.");
           }
           const target = selectedEng.trim().toLowerCase();
-          filtered = dataRows.filter((r) => {
+          filtered = filtered.filter((r) => {
             const cell = String(r[engColIdx] || "").toLowerCase();
             const names = cell.split(",").map((s) => s.trim()).filter(Boolean);
             return names.includes(target);
@@ -535,7 +541,7 @@
 
         if (filtered.length === 0) {
           const who = selectedEng === "__ALL__" ? "any engineer" : selectedEng;
-          throw new Error(`No entries found for ${who} on ${dateStr}.`);
+          throw new Error(dateStr ? `No entries found for ${who} on ${dateStr}.` : `No entries found for ${who}.`);
         }
 
         const csvLines = [headers.map(csvEscape).join(",")];
@@ -548,15 +554,17 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         const safeName = selectedEng === "__ALL__" ? "All_Engineers" : selectedEng.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+        const dateSuffix = dateStr || "All_Dates";
         a.href = url;
-        a.download = `PIS_Report_${safeName}_${dateStr}.csv`;
+        a.download = `PIS_Report_${safeName}_${dateSuffix}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
         const whoLabel = selectedEng === "__ALL__" ? "All Engineers" : selectedEng;
-        showAlert(exportAlert, `Downloaded ${filtered.length} entr${filtered.length === 1 ? "y" : "ies"} for ${whoLabel} (${dateStr}).`, "success");
+        const whenLabel = dateStr || "All Dates";
+        showAlert(exportAlert, `Downloaded ${filtered.length} entr${filtered.length === 1 ? "y" : "ies"} for ${whoLabel} (${whenLabel}).`, "success");
       } catch (err) {
         showAlert(exportAlert, err.message || "Failed to export CSV.", "error");
       } finally {
